@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Allow any authenticated user to manage their own session token.
+    // This is required for the single-session enforcement mechanism.
+    match /sessions/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // All other documents are accessible to any authenticated user.
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
