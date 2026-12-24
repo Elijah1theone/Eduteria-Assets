@@ -176,7 +176,7 @@ const FireExtinguishers = ({ logActivity, globalSearchTerm, setGlobalSearchTerm 
     })));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Fire Extinguishers");
-    XLSX.writeFile(wb, `Fire_Extinguishers.xlsx`);
+    XLSX.writeFile(wb, `Fire_Extinguishers.csv`, { bookType: "csv" });
   };
 
   const handleImportExcel = (e) => {
@@ -185,8 +185,7 @@ const FireExtinguishers = ({ logActivity, globalSearchTerm, setGlobalSearchTerm 
 
     const reader = new FileReader();
     reader.onload = (evt) => {
-      const bstr = evt.target.result;
-      const wb = XLSX.read(bstr, { type: 'binary' });
+      const wb = XLSX.read(evt.target.result, { type: 'array' });
       const wsname = wb.SheetNames[0];
       const ws = wb.Sheets[wsname];
       const data = XLSX.utils.sheet_to_json(ws);
@@ -227,7 +226,7 @@ const FireExtinguishers = ({ logActivity, globalSearchTerm, setGlobalSearchTerm 
       
       if (fileInputRef.current) fileInputRef.current.value = '';
     };
-    reader.readAsBinaryString(file);
+    reader.readAsArrayBuffer(file);
   };
 
   return (
@@ -239,14 +238,14 @@ const FireExtinguishers = ({ logActivity, globalSearchTerm, setGlobalSearchTerm 
             type="file" 
             ref={fileInputRef} 
             style={{ display: 'none' }} 
-            accept=".xlsx, .xls" 
+            accept=".csv, .xlsx, .xls" 
             onChange={handleImportExcel}
           />
           <button className="btn btn-secondary" onClick={() => fileInputRef.current?.click()}>
-            <Upload size={16} /> Import Excel
+            <Upload size={16} /> Import CSV / Excel
           </button>
           <button className="btn btn-primary" onClick={handleExportExcel}>
-            <Download size={16} /> Export Excel
+            <Download size={16} /> Export CSV
           </button>
         </div>
       </div>

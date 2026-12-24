@@ -380,7 +380,7 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
     const ws = XLSX.utils.json_to_sheet(exportData);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Global Assets");
-    XLSX.writeFile(wb, `Global_Asset_Registry.xlsx`);
+    XLSX.writeFile(wb, `Global_Asset_Registry.csv`, { bookType: "csv" });
   };
 
   const handleImportExcel = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -471,17 +471,17 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
             type="file"
             ref={fileInputRef}
             style={{ display: 'none' }}
-            accept=".xlsx, .xls"
+            accept=".csv, .xlsx, .xls"
             onChange={handleImportExcel}
           />
           <button className="btn btn-primary" onClick={() => setIsAddFormVisible(true)}>
             <Plus size={16} /> Add Asset
           </button>
           <button className="btn btn-secondary" onClick={() => fileInputRef.current?.click()}>
-            <Upload size={16} /> Import Excel
+            <Upload size={16} /> Import CSV / Excel
           </button>
           <button className="btn btn-primary" onClick={handleExportExcel}>
-            <Download size={16} /> Export Excel
+            <Download size={16} /> Export CSV
           </button>
         </div>
       </div>

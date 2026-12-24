@@ -79,7 +79,7 @@ const EmployeeDirectory = ({ employees = [], isLoading = false, onSelectEmployee
     const ws = XLSX.utils.json_to_sheet(exportData);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Employees");
-    XLSX.writeFile(wb, "Employees.xlsx");
+    XLSX.writeFile(wb, "Employees.csv", { bookType: "csv" });
   };
 
   const handleImport = (e) => {
@@ -200,7 +200,7 @@ const EmployeeDirectory = ({ employees = [], isLoading = false, onSelectEmployee
         <div className="action-buttons" style={{ display: 'flex', gap: '8px' }}>
           <input 
             type="file" 
-            accept=".xlsx, .xls" 
+            accept=".csv, .xlsx, .xls" 
             style={{ display: 'none' }} 
             ref={fileInputRef}
             onChange={handleImport}

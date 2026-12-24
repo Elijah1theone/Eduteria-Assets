@@ -183,7 +183,7 @@ const EmployeeProfile = ({ employee, onBack, onUpdateEmployee, logActivity }: Em
       const ws = XLSX.utils.json_to_sheet(exportData);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Assigned Assets");
-      XLSX.writeFile(wb, `${employee.name.replace(/\s+/g, '_')}_Assets.xlsx`);
+      XLSX.writeFile(wb, `${employee.name.replace(/\s+/g, '_')}_Assets.csv`, { bookType: "csv" });
     });
   };
 
@@ -193,7 +193,7 @@ const EmployeeProfile = ({ employee, onBack, onUpdateEmployee, logActivity }: Em
     import('xlsx').then(XLSX => {
       const reader = new FileReader();
       reader.onload = async (evt) => {
-        const wb = XLSX.read(evt.target.result, { type: 'binary' });
+        const wb = XLSX.read(evt.target.result, { type: 'array' });
         const ws = wb.Sheets[wb.SheetNames[0]];
         const data = XLSX.utils.sheet_to_json(ws);
         const excludeKeys = new Set(['Asset ID', 'Type', 'Assigned Employee', 'Status', 'Vendor']);
@@ -222,7 +222,7 @@ const EmployeeProfile = ({ employee, onBack, onUpdateEmployee, logActivity }: Em
         }
         if (importFileRef.current) importFileRef.current.value = '';
       };
-      reader.readAsBinaryString(file);
+      reader.readAsArrayBuffer(file);
     });
   };
 
@@ -372,7 +372,7 @@ const EmployeeProfile = ({ employee, onBack, onUpdateEmployee, logActivity }: Em
             type="file"
             ref={importFileRef}
             style={{ display: 'none' }}
-            accept=".xlsx, .xls"
+            accept=".csv, .xlsx, .xls"
             onChange={handleImportExcel}
           />
           <button className="btn btn-secondary" onClick={() => importFileRef.current?.click()}>
