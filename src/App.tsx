@@ -3,6 +3,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { Toaster, toast } from 'react-hot-toast';
 import Sidebar from './components/Sidebar';
 import EmployeeDirectory from './components/EmployeeDirectory';
+import Departments from './components/Departments';
 import EmployeeProfile from './components/EmployeeProfile';
 import FireExtinguishers from './components/FireExtinguishers';
 import UserControl from './components/UserControl';
@@ -258,6 +259,7 @@ function App() {
               />
             )}
             {activeTab === 'all-assets' && <GlobalAssetPanel logActivity={logActivity} globalAction={globalAction} setGlobalAction={setGlobalAction} globalSearchTerm={globalSearchTerm} setGlobalSearchTerm={setGlobalSearchTerm} />}
+            {activeTab === 'departments' && <Departments employees={employees} globalAssets={globalAssets} logActivity={logActivity} />}
             {activeTab === 'fire' && <FireExtinguishers logActivity={logActivity} globalSearchTerm={globalSearchTerm} setGlobalSearchTerm={setGlobalSearchTerm} />}
             {activeTab === 'users' && <UserControl />}
             {activeTab === 'barcode' && <BulkBarcodeGenerator />}

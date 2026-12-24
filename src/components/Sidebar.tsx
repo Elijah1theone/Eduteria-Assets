@@ -1,4 +1,4 @@
-import { Users, Flame, Monitor, Barcode, Settings, LogOut, Home } from 'lucide-react';
+import { Users, Flame, Monitor, Barcode, Settings, LogOut, Home, Building2 } from 'lucide-react';
 import { auth, db } from '../firebase';
 import { signOut } from 'firebase/auth';
 import { doc, deleteDoc } from 'firebase/firestore';
@@ -39,6 +39,14 @@ const Sidebar = ({ activeTab, setActiveTab }) => {
         >
           <Users size={20} />
           <span>Employees</span>
+        </button>
+
+        <button 
+          className={`nav-item ${activeTab === 'departments' ? 'active' : ''}`}
+          onClick={() => setActiveTab('departments')}
+        >
+          <Building2 size={20} />
+          <span>Departments</span>
         </button>
 
         <button 
