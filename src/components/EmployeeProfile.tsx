@@ -6,6 +6,7 @@ import AssetAttachments from './AssetAttachments';
 import Barcode from 'react-barcode';
 import { db, auth } from '../firebase';
 import { collection, onSnapshot, doc, updateDoc, setDoc, arrayUnion } from 'firebase/firestore';
+import toast from 'react-hot-toast';
 import type { Asset, Employee, AssetHistoryEntry } from '../types';
 
 interface EmployeeProfileProps {
@@ -17,11 +18,15 @@ interface EmployeeProfileProps {
 
 const EmployeeProfile = ({ employee, onBack, onUpdateEmployee, logActivity }: EmployeeProfileProps) => {
 
-  // Helper to create a history entry
+  // Helper to create a history entry (omit undefined fields for Firestore)
   const makeHistoryEntry = (action: string, details?: string): AssetHistoryEntry => {
     const user = auth.currentUser;
     const by = user?.displayName || user?.email?.split('@')[0] || 'Unknown';
-    return { date: new Date().toLocaleString(), action, by, details };
+    const entry: AssetHistoryEntry = { date: new Date().toLocaleString(), action, by };
+    if (details !== undefined && details !== '') {
+      entry.details = details;
+    }
+    return entry;
   };
   const [selectedAssetType, setSelectedAssetType] = useState('desktop');
   const [isAssignFormVisible, setIsAssignFormVisible] = useState(false);
@@ -299,9 +304,11 @@ const EmployeeProfile = ({ employee, onBack, onUpdateEmployee, logActivity }: Em
     try {
       await setDoc(doc(db, 'assets', String(newAsset.id)), newAsset);
       if (logActivity) await logActivity(`created and assigned asset ${newAsset.id} to ${employee!.name}`);
+      toast.success(`Asset ${newAsset.id} assigned to ${employee!.name}!`);
       setIsAssignFormVisible(false);
     } catch (err) {
       console.error(err);
+      toast.error('Failed to add asset. Please try again.');
     }
   };
 

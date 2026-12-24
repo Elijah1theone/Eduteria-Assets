@@ -48,6 +48,7 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
     { id: 'Phone', label: 'Phone' },
     { id: 'Tablet', label: 'Tablet' },
     { id: 'UPS', label: 'UPS' },
+    { id: 'Headphone', label: 'Headphone' },
     { id: 'Custom', label: 'Custom' },
   ];
 
@@ -223,11 +224,15 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
     return 0;
   });
 
-  // Helper to create a history entry
+  // Helper to create a history entry (omit undefined fields for Firestore)
   const makeHistoryEntry = (action: string, details?: string): AssetHistoryEntry => {
     const user = auth.currentUser;
     const by = user?.displayName || user?.email?.split('@')[0] || 'Unknown';
-    return { date: new Date().toLocaleString(), action, by, details };
+    const entry: AssetHistoryEntry = { date: new Date().toLocaleString(), action, by };
+    if (details !== undefined && details !== '') {
+      entry.details = details;
+    }
+    return entry;
   };
 
   const handleDelete = async (asset: Asset) => {
@@ -235,8 +240,10 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
     try {
       await deleteDoc(doc(db, 'assets', String(asset.id)));
       if (logActivity) await logActivity(`deleted asset ${asset.id} (${asset.type})`);
+      toast.success(`Asset ${asset.id} deleted.`);
     } catch (err) {
       console.error(err);
+      toast.error('Failed to delete asset.');
     }
   };
 
@@ -249,15 +256,17 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
         details: editingAsset.details,
         vendor: editingAsset.vendor || 'Unknown',
         purchaseDate: editingAsset.purchaseDate || null,
-        purchasePrice: editingAsset.purchasePrice || null,
-        lifespanMonths: editingAsset.lifespanMonths || null,
+        purchasePrice: editingAsset.purchasePrice ? Number(editingAsset.purchasePrice) : null,
+        lifespanMonths: editingAsset.lifespanMonths ? Number(editingAsset.lifespanMonths) : null,
         nextMaintenanceDate: editingAsset.nextMaintenanceDate || null,
         history: arrayUnion(historyEntry),
       });
       if (logActivity) await logActivity(`edited asset ${editingAsset.id} specs`);
+      toast.success(`Asset ${editingAsset.id} updated!`);
       setEditingAsset(null);
     } catch (err) {
       console.error(err);
+      toast.error('Failed to update asset.');
     }
   };
 
@@ -274,9 +283,11 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
         history: arrayUnion(historyEntry),
       });
       if (logActivity) await logActivity(`transferred asset ${assigningAsset.id} to ${assigningAsset.assignedTo}`);
+      toast.success(`Asset ${assigningAsset.id} assigned to ${assigningAsset.assignedTo}!`);
       setAssigningAsset(null);
     } catch (err) {
       console.error(err);
+      toast.error('Failed to transfer asset.');
     }
   };
 
@@ -285,19 +296,20 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
     const form = new FormData(e.target as HTMLFormElement);
     const detailsArray: string[] = [];
     let customId: string | null = null;
-    let vendor = (form.get('Vendor') as string) || 'Unknown';
-    let purchaseDate = form.get('purchaseDate') as string;
-    let purchasePrice = Number(form.get('purchasePrice')) || undefined;
-    let lifespanMonths = Number(form.get('lifespanMonths')) || undefined;
-    let nextMaintenanceDate = form.get('nextMaintenanceDate') as string;
+    const vendor = ((form.get('Vendor') as string) || '').trim() || 'Unknown';
+    const purchaseDate = ((form.get('purchaseDate') as string) || '').trim();
+    const rawPrice = ((form.get('purchasePrice') as string) || '').trim();
+    const rawLifespan = ((form.get('lifespanMonths') as string) || '').trim();
+    const nextMaintenanceDate = ((form.get('nextMaintenanceDate') as string) || '').trim();
 
-    for (let [key, value] of form.entries()) {
-      if (key === 'Asset Code' && (value as string).trim() !== '') {
-        customId = (value as string).trim();
+    for (const [key, value] of form.entries()) {
+      const strVal = String(value).trim();
+      if (key === 'Asset Code' && strVal !== '') {
+        customId = strVal;
       } else if (['Vendor', 'purchaseDate', 'purchasePrice', 'lifespanMonths', 'nextMaintenanceDate'].includes(key)) {
         // Handled above
-      } else if (key !== 'type' && (value as string).trim() !== '') {
-        detailsArray.push(`${key}: ${value}`);
+      } else if (key !== 'type' && strVal !== '') {
+        detailsArray.push(`${key}: ${strVal}`);
       }
     }
 
@@ -305,27 +317,35 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
       customId = `AST-${Date.now().toString().slice(-4)}`;
     }
 
+    if (globalAssets.some(a => String(a.id) === customId)) {
+      toast.error(`Asset ID "${customId}" already exists. Please use a unique Asset Code.`);
+      return;
+    }
+
     const historyEntry = makeHistoryEntry('Created', `Added to inventory`);
     const newAsset: Asset = {
       id: customId,
-      type: formData.type,
+      type: formData.type || 'Custom',
       details: detailsArray.join(', ') || 'No details provided',
       assignedTo: 'Unassigned',
       status: 'In Storage',
-      vendor: vendor,
-      purchaseDate,
-      purchasePrice,
-      lifespanMonths,
-      nextMaintenanceDate,
+      vendor,
       history: [historyEntry],
     };
+    if (purchaseDate) newAsset.purchaseDate = purchaseDate;
+    if (rawPrice !== '' && !Number.isNaN(Number(rawPrice))) newAsset.purchasePrice = Number(rawPrice);
+    if (rawLifespan !== '' && !Number.isNaN(Number(rawLifespan))) newAsset.lifespanMonths = Number(rawLifespan);
+    if (nextMaintenanceDate) newAsset.nextMaintenanceDate = nextMaintenanceDate;
+
     try {
       await setDoc(doc(db, 'assets', newAsset.id), newAsset);
       if (logActivity) await logActivity(`added new asset ${newAsset.id} (${newAsset.type})`);
+      toast.success(`Asset ${newAsset.id} added!`);
       setIsAddFormVisible(false);
       setFormData({ type: 'Desktop', details: '' });
     } catch (err) {
       console.error(err);
+      toast.error('Failed to add asset. Please try again.');
     }
   };
 
@@ -614,7 +634,7 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
                     <option value="Phone">Phone</option>
                     <option value="Tablet">Tablet</option>
                     <option value="UPS">UPS</option>
-                    <option value="">Headphone</option>
+                    <option value="Headphone">Headphone</option>
                     <option value="Custom">Custom</option>
                   </select>
                 </div>
@@ -719,6 +739,13 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
                     <div className="form-group"><label>Brand / Model</label><input name="Brand/Model" type="text" className="form-control" placeholder="e.g. APC Back-UPS" /></div>
                     <div className="form-group"><label>Capacity (VA/Watts)</label><input name="Capacity" type="text" className="form-control" placeholder="e.g. 1500VA" /></div>
                     <div className="form-group"><label>Battery Replace Date</label><input name="Battery Replace Date" type="date" className="form-control" /></div>
+                  </div>
+                )}
+                {formData.type === 'Headphone' && (
+                  <div className="form-grid">
+                    <div className="form-group"><label>Asset Code *</label><input required name="Asset Code" type="text" className="form-control" placeholder="e.g. HP-001" /></div>
+                    <div className="form-group"><label>Brand / Model</label><input name="Brand/Model" type="text" className="form-control" placeholder="e.g. Sony WH-1000XM5" /></div>
+                    <div className="form-group"><label>Connectivity</label><input name="Connectivity" type="text" className="form-control" placeholder="e.g. Wired / Bluetooth" /></div>
                   </div>
                 )}
                 {formData.type === 'Custom' && (
