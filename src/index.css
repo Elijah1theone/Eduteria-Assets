@@ -30,14 +30,73 @@
   --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.3);
 }
 
-/* Force dark mode styling across the board */
-body, body.dark {
+/* Theme Presets */
+body, body.dark, body[data-theme="midnight-violet"] {
   background-color: var(--bg-body);
   background-image: 
     radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.05), transparent 25%),
     radial-gradient(circle at 85% 30%, rgba(168, 85, 247, 0.05), transparent 25%);
   background-attachment: fixed;
   color: var(--text-main);
+}
+
+body[data-theme="clean-light"] {
+  --bg-body: #f1f5f9;
+  --bg-panel: rgba(255, 255, 255, 0.92);
+  --bg-header: rgba(255, 255, 255, 0.9);
+  --bg-sidebar: #ffffff;
+  --text-main: #475569;
+  --text-heading: #0f172a;
+  --text-sidebar: #475569;
+  --border-color: rgba(15, 23, 42, 0.1);
+  --primary: #2563eb;
+  --primary-gradient: linear-gradient(135deg, #2563eb, #4f46e5);
+  --primary-hover: #1d4ed8;
+  --shadow-default: 0 10px 30px -10px rgba(15, 23, 42, 0.12);
+  --shadow-glow: 0 0 16px rgba(37, 99, 235, 0.2);
+  background-color: var(--bg-body);
+  background-image: none;
+  color: var(--text-main);
+}
+
+body[data-theme="ocean-blue"] {
+  --bg-body: #060d1a;
+  --bg-panel: rgba(15, 23, 42, 0.72);
+  --bg-header: rgba(6, 13, 26, 0.85);
+  --bg-sidebar: rgba(10, 19, 36, 0.96);
+  --text-main: #94a3b8;
+  --text-heading: #f1f5f9;
+  --text-sidebar: #94a3b8;
+  --border-color: rgba(56, 189, 248, 0.14);
+  --primary: #0ea5e9;
+  --primary-gradient: linear-gradient(135deg, #0284c7, #38bdf8);
+  --primary-hover: #0284c7;
+  --shadow-default: 0 20px 40px -10px rgba(0, 0, 0, 0.65);
+  --shadow-glow: 0 0 20px rgba(14, 165, 233, 0.3);
+  background-color: var(--bg-body);
+  background-image:
+    radial-gradient(circle at 15% 50%, rgba(14, 165, 233, 0.08), transparent 28%),
+    radial-gradient(circle at 85% 30%, rgba(56, 189, 248, 0.06), transparent 25%);
+}
+
+body[data-theme="emerald-slate"] {
+  --bg-body: #07110e;
+  --bg-panel: rgba(16, 28, 24, 0.72);
+  --bg-header: rgba(7, 17, 14, 0.85);
+  --bg-sidebar: rgba(10, 21, 18, 0.96);
+  --text-main: #9ca3af;
+  --text-heading: #ecfdf5;
+  --text-sidebar: #9ca3af;
+  --border-color: rgba(16, 185, 129, 0.15);
+  --primary: #10b981;
+  --primary-gradient: linear-gradient(135deg, #059669, #10b981);
+  --primary-hover: #059669;
+  --shadow-default: 0 20px 40px -10px rgba(0, 0, 0, 0.65);
+  --shadow-glow: 0 0 20px rgba(16, 185, 129, 0.28);
+  background-color: var(--bg-body);
+  background-image:
+    radial-gradient(circle at 15% 50%, rgba(16, 185, 129, 0.07), transparent 28%),
+    radial-gradient(circle at 85% 30%, rgba(5, 150, 105, 0.05), transparent 25%);
 }
 
 * {

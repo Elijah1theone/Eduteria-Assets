@@ -46,17 +46,25 @@ function App() {
   }, []);
 
   // Theme State
-  const [isDarkMode, setIsDarkMode] = useState(true);
+  const [theme, setTheme] = useState<string>(() => localStorage.getItem('eduteria_theme') || 'midnight-violet');
+  const [lastDarkTheme, setLastDarkTheme] = useState<string>(() => localStorage.getItem('eduteria_last_dark_theme') || 'midnight-violet');
+  const isDarkMode = theme !== 'clean-light';
 
   useEffect(() => {
-    if (isDarkMode) {
-      document.body.classList.add('dark');
-    } else {
+    document.body.setAttribute('data-theme', theme);
+    localStorage.setItem('eduteria_theme', theme);
+    if (theme === 'clean-light') {
       document.body.classList.remove('dark');
+    } else {
+      document.body.classList.add('dark');
+      setLastDarkTheme(theme);
+      localStorage.setItem('eduteria_last_dark_theme', theme);
     }
-  }, [isDarkMode]);
+  }, [theme]);
 
-  const toggleDarkMode = () => setIsDarkMode(!isDarkMode);
+  const toggleDarkMode = () => {
+    setTheme(isDarkMode ? 'clean-light' : lastDarkTheme);
+  };
 
   // Session security hooks
   const { warningVisible, minutesLeft } = useSessionTimeout(isAuthenticated);
@@ -195,7 +203,9 @@ function App() {
       <div className="main-wrapper">
         <Header 
           isDarkMode={isDarkMode} 
-          toggleDarkMode={toggleDarkMode} 
+          toggleDarkMode={toggleDarkMode}
+          theme={theme}
+          setTheme={setTheme}
           globalAssets={globalAssets} 
           setActiveTab={setActiveTab} 
           setGlobalAction={setGlobalAction} 

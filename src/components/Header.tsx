@@ -1,10 +1,19 @@
 import React, { useState } from 'react';
-import { Search, Bell, Moon, Sun, User, AlertTriangle, Plus, Users, Box } from 'lucide-react';
+import { Search, Bell, Moon, Sun, User, AlertTriangle, Plus, Users, Box, Palette, Check } from 'lucide-react';
 import { auth } from '../firebase';
+
+const THEME_PRESETS = [
+  { id: 'midnight-violet', label: 'Midnight Violet', swatch: '#8b5cf6' },
+  { id: 'clean-light', label: 'Clean Light', swatch: '#2563eb' },
+  { id: 'ocean-blue', label: 'Ocean Blue', swatch: '#0ea5e9' },
+  { id: 'emerald-slate', label: 'Emerald Slate', swatch: '#10b981' },
+];
 
 interface HeaderProps {
   isDarkMode: boolean;
   toggleDarkMode: () => void;
+  theme?: string;
+  setTheme?: (theme: string) => void;
   globalAssets?: any[];
   setActiveTab?: (tab: string) => void;
   setGlobalAction?: (action: string) => void;
@@ -13,10 +22,11 @@ interface HeaderProps {
   activeTab?: string;
 }
 
-const Header: React.FC<HeaderProps> = ({ isDarkMode, toggleDarkMode, globalAssets = [], setActiveTab, setGlobalAction, globalSearchTerm, setGlobalSearchTerm, activeTab }) => {
+const Header: React.FC<HeaderProps> = ({ isDarkMode, toggleDarkMode, theme = 'midnight-violet', setTheme, globalAssets = [], setActiveTab, setGlobalAction, globalSearchTerm, setGlobalSearchTerm, activeTab }) => {
   const user = auth.currentUser;
   const [showNotifications, setShowNotifications] = useState(false);
   const [showAddMenu, setShowAddMenu] = useState(false);
+  const [showThemeMenu, setShowThemeMenu] = useState(false);
 
   // Compute Maintenance Alerts
   const maintenanceAlerts = globalAssets.filter(asset => {
@@ -98,8 +108,63 @@ const Header: React.FC<HeaderProps> = ({ isDarkMode, toggleDarkMode, globalAsset
             )}
           </div>
 
-          {/* Theme Toggle */}
-          <button className="icon-btn" onClick={toggleDarkMode} title="Toggle Dark Mode">
+          {/* Theme Switcher */}
+          <div style={{ position: 'relative' }}>
+            <button className="icon-btn" onClick={() => setShowThemeMenu(!showThemeMenu)} title="Switch UI Theme">
+              <Palette size={20} />
+            </button>
+
+            {showThemeMenu && (
+              <div style={{
+                position: 'absolute',
+                top: 'calc(100% + 12px)',
+                right: 0,
+                width: '210px',
+                background: 'var(--bg-panel)',
+                border: '1px solid var(--border-color)',
+                borderRadius: '10px',
+                boxShadow: 'var(--shadow-default)',
+                zIndex: 1000,
+                overflow: 'hidden',
+                backdropFilter: 'blur(16px)',
+              }}>
+                <div style={{ padding: '10px 14px', borderBottom: '1px solid var(--border-color)', fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-main)', textTransform: 'uppercase' }}>
+                  UI Theme
+                </div>
+                {THEME_PRESETS.map(preset => (
+                  <button
+                    key={preset.id}
+                    className="hover-bg-body"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      width: '100%',
+                      padding: '10px 14px',
+                      border: 'none',
+                      background: 'transparent',
+                      color: 'var(--text-heading)',
+                      cursor: 'pointer',
+                      fontSize: '0.875rem',
+                    }}
+                    onClick={() => {
+                      if (setTheme) setTheme(preset.id);
+                      setShowThemeMenu(false);
+                    }}
+                  >
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: preset.swatch, display: 'inline-block' }} />
+                      {preset.label}
+                    </span>
+                    {theme === preset.id && <Check size={15} color="var(--primary)" />}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Light / Dark Quick Toggle */}
+          <button className="icon-btn" onClick={toggleDarkMode} title="Toggle Light / Dark Mode">
             {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
           </button>
           
