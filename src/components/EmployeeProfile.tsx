@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
-import { Download, Upload, Plus, ArrowLeft, UserCircle, X, Edit, ClipboardList, Trash2, Printer, Camera, Paperclip } from 'lucide-react';
-import BarcodeScanner from './BarcodeScanner';
+import { Download, Upload, Plus, ArrowLeft, UserCircle, X, Edit, ClipboardList, Trash2, Printer, Paperclip } from 'lucide-react';
 import AssetAttachments from './AssetAttachments';
+import { exportToCsv, parseSpreadsheetFile } from '../utils/csv';
+const BarcodeScanner = lazy(() => import('./BarcodeScanner'));
 import Barcode from 'react-barcode';
 import { db, auth } from '../firebase';
 import { collection, onSnapshot, doc, updateDoc, setDoc, arrayUnion } from 'firebase/firestore';
@@ -152,78 +153,68 @@ const EmployeeProfile = ({ employee, onBack, onUpdateEmployee, logActivity }: Em
   if (!employee) return null;
 
   const handleExportExcel = () => {
-    import('xlsx').then(XLSX => {
-      const exportData = assignedAssets.map(a => {
-        const row = {
-          "Asset ID": a.id,
-          "Type": a.type,
-          "Vendor": a.vendor || "Unknown",
-          "Assigned Employee": employee.name
-        };
+    const exportData = assignedAssets.map(a => {
+      const row: Record<string, any> = {
+        "Asset ID": a.id,
+        "Type": a.type,
+        "Vendor": a.vendor || "Unknown",
+        "Assigned Employee": employee.name
+      };
 
-        if (a.details && a.details !== 'No details provided') {
-          const detailsArray = a.details.split(', ');
-          detailsArray.forEach(detail => {
-            const separatorIndex = detail.indexOf(': ');
-            if (separatorIndex !== -1) {
-              const key = detail.substring(0, separatorIndex).trim();
-              const value = detail.substring(separatorIndex + 2).trim();
-              const finalKey = key.toUpperCase() === 'CPU' ? 'PROCESSOR' : key;
-              row[finalKey] = value;
-            } else {
-              row["Other Details"] = (row["Other Details"] ? row["Other Details"] + ", " : "") + detail;
-            }
-          });
-        }
-        
-        row["Status"] = a.status;
-        return row;
-      });
-
-      const ws = XLSX.utils.json_to_sheet(exportData);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Assigned Assets");
-      XLSX.writeFile(wb, `${employee.name.replace(/\s+/g, '_')}_Assets.csv`, { bookType: "csv" });
+      if (a.details && a.details !== 'No details provided') {
+        const detailsArray = a.details.split(', ');
+        detailsArray.forEach(detail => {
+          const separatorIndex = detail.indexOf(': ');
+          if (separatorIndex !== -1) {
+            const key = detail.substring(0, separatorIndex).trim();
+            const value = detail.substring(separatorIndex + 2).trim();
+            const finalKey = key.toUpperCase() === 'CPU' ? 'PROCESSOR' : key;
+            row[finalKey] = value;
+          } else {
+            row["Other Details"] = (row["Other Details"] ? row["Other Details"] + ", " : "") + detail;
+          }
+        });
+      }
+      
+      row["Status"] = a.status;
+      return row;
     });
+
+    exportToCsv(`${employee.name.replace(/\s+/g, '_')}_Assets.csv`, exportData);
   };
 
-  const handleImportExcel = (e) => {
-    const file = e.target.files[0];
+  const handleImportExcel = async (e: any) => {
+    const file = e.target.files?.[0];
     if (!file) return;
-    import('xlsx').then(XLSX => {
-      const reader = new FileReader();
-      reader.onload = async (evt) => {
-        const wb = XLSX.read(evt.target.result, { type: 'array' });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const data = XLSX.utils.sheet_to_json(ws);
-        const excludeKeys = new Set(['Asset ID', 'Type', 'Assigned Employee', 'Status', 'Vendor']);
-        for (const row of data) {
-          const assetId = String(row['Asset ID'] || '').trim();
-          if (!assetId) continue;
-          const detailParts = [];
-          for (const [k, v] of Object.entries(row)) {
-            if (!excludeKeys.has(k) && v !== undefined && v !== '') {
-              detailParts.push(`${k}: ${v}`);
-            }
-          }
-          const asset = {
-            id: assetId,
-            type: String(row['Type'] || 'Custom'),
-            vendor: String(row['Vendor'] || 'Unknown'),
-            details: detailParts.join(', ') || 'No details provided',
-            assignedTo: employee.name,
-            status: String(row['Status'] || 'Active'),
-          };
-          try {
-            await setDoc(doc(db, 'assets', assetId), asset);
-          } catch (err) {
-            console.error('Failed to import asset:', assetId, err);
+    try {
+      const data = await parseSpreadsheetFile(file);
+      const excludeKeys = new Set(['Asset ID', 'Type', 'Assigned Employee', 'Status', 'Vendor']);
+      for (const row of data) {
+        const assetId = String(row['Asset ID'] || '').trim();
+        if (!assetId) continue;
+        const detailParts = [];
+        for (const [k, v] of Object.entries(row)) {
+          if (!excludeKeys.has(k) && v !== undefined && v !== '') {
+            detailParts.push(`${k}: ${v}`);
           }
         }
-        if (importFileRef.current) importFileRef.current.value = '';
-      };
-      reader.readAsArrayBuffer(file);
-    });
+        const asset = {
+          id: assetId,
+          type: String(row['Type'] || 'Custom'),
+          vendor: String(row['Vendor'] || 'Unknown'),
+          details: detailParts.join(', ') || 'No details provided',
+          assignedTo: employee.name,
+          status: String(row['Status'] || 'Active'),
+        };
+        try {
+          await setDoc(doc(db, 'assets', assetId), asset);
+        } catch (err) {
+          console.error('Failed to import asset:', assetId, err);
+        }
+      }
+    } finally {
+      if (importFileRef.current) importFileRef.current.value = '';
+    }
   };
 
   const handleEditClick = (asset) => {
@@ -776,21 +767,23 @@ const EmployeeProfile = ({ employee, onBack, onUpdateEmployee, logActivity }: Em
 
       {/* Barcode Scanner Modal */}
       {scannerTarget && (
-        <BarcodeScanner 
-          onScan={(decodedText) => {
-            const inputElement = document.getElementById(scannerTarget);
-            if (inputElement) {
-              let finalValue = decodedText;
-              if (decodedText.startsWith('asset:')) finalValue = decodedText.replace('asset:', '');
-              const nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
-              nativeInputValueSetter.call(inputElement, finalValue);
-              
-              const event = new Event('input', { bubbles: true });
-              inputElement.dispatchEvent(event);
-            }
-          }} 
-          onClose={() => setScannerTarget(null)} 
-        />
+        <Suspense fallback={null}>
+          <BarcodeScanner 
+            onScan={(decodedText) => {
+              const inputElement = document.getElementById(scannerTarget) as HTMLInputElement | null;
+              if (inputElement) {
+                let finalValue = decodedText;
+                if (decodedText.startsWith('asset:')) finalValue = decodedText.replace('asset:', '');
+                const nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")!.set!;
+                nativeInputValueSetter.call(inputElement, finalValue);
+                
+                const event = new Event('input', { bubbles: true });
+                inputElement.dispatchEvent(event);
+              }
+            }} 
+            onClose={() => setScannerTarget(null)} 
+          />
+        </Suspense>
       )}
     </>
   );

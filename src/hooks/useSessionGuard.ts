@@ -1,6 +1,6 @@
-﻿import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback } from 'react';
 import { signOut } from 'firebase/auth';
-import { doc, setDoc, onSnapshot, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, onSnapshot, serverTimestamp, type Unsubscribe } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 
 /**
@@ -8,12 +8,12 @@ import { auth, db } from '../firebase';
  * On login, writes a unique token to Firestore and watches for changes.
  * If another device/browser logs in, this session is terminated immediately.
  */
-export function useSessionGuard(isAuthenticated) {
-  const unsubscribeRef = useRef(null);
-  const myTokenRef = useRef(null);
+export function useSessionGuard(isAuthenticated: boolean) {
+  const unsubscribeRef = useRef<Unsubscribe | null>(null);
+  const myTokenRef = useRef<string | null>(null);
   const isKillingSession = useRef(false);
 
-  const killSession = useCallback(async (reason) => {
+  const killSession = useCallback(async (reason: string) => {
     if (isKillingSession.current) return;
     isKillingSession.current = true;
     if (unsubscribeRef.current) {

@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useCallback, useState } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../firebase';
 
@@ -9,18 +9,18 @@ const WARNING_BEFORE_MS = 5 * 60 * 1000;
  * Monitors user activity and signs out after 30 minutes of inactivity.
  * Countdown is time-based (not tick-based) so it is always accurate.
  */
-export function useSessionTimeout(isAuthenticated) {
+export function useSessionTimeout(isAuthenticated: boolean) {
   const [warningVisible, setWarningVisible] = useState(false);
   const [minutesLeft, setMinutesLeft] = useState(5);
-  const logoutTimer = useRef(null);
-  const warningTimer = useRef(null);
-  const countdownInterval = useRef(null);
-  const logoutDeadlineRef = useRef(null);
+  const logoutTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const warningTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const countdownInterval = useRef<ReturnType<typeof setInterval> | null>(null);
+  const logoutDeadlineRef = useRef<number | null>(null);
 
   const clearAllTimers = useCallback(() => {
-    clearTimeout(logoutTimer.current);
-    clearTimeout(warningTimer.current);
-    clearInterval(countdownInterval.current);
+    if (logoutTimer.current) clearTimeout(logoutTimer.current);
+    if (warningTimer.current) clearTimeout(warningTimer.current);
+    if (countdownInterval.current) clearInterval(countdownInterval.current);
   }, []);
 
   const doSignOut = useCallback(async () => {
@@ -45,12 +45,12 @@ export function useSessionTimeout(isAuthenticated) {
     // Show warning 5 minutes before logout
     warningTimer.current = setTimeout(() => {
       setWarningVisible(true);
-      // Set initial precise value
-      setMinutesLeft(Math.max(1, Math.ceil((logoutDeadlineRef.current - Date.now()) / 60000)));
-      // Update every 10 seconds based on real time remaining
-      clearInterval(countdownInterval.current);
+      const deadline = logoutDeadlineRef.current ?? Date.now();
+      setMinutesLeft(Math.max(1, Math.ceil((deadline - Date.now()) / 60000)));
+      if (countdownInterval.current) clearInterval(countdownInterval.current);
       countdownInterval.current = setInterval(() => {
-        const remaining = Math.ceil((logoutDeadlineRef.current - Date.now()) / 60000);
+        const currentDeadline = logoutDeadlineRef.current ?? Date.now();
+        const remaining = Math.ceil((currentDeadline - Date.now()) / 60000);
         setMinutesLeft(Math.max(0, remaining));
       }, 10000);
     }, TIMEOUT_MS - WARNING_BEFORE_MS);

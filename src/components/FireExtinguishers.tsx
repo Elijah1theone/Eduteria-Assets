@@ -3,7 +3,7 @@ import { Download, Upload, Plus, X, AlertTriangle, Printer, Edit, Trash2 } from 
 import { QRCodeSVG } from 'qrcode.react';
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
-import * as XLSX from 'xlsx';
+import { exportToCsv, parseSpreadsheetFile } from '../utils/csv';
 import { db } from '../firebase';
 import { collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 
@@ -165,7 +165,7 @@ const FireExtinguishers = ({ logActivity, globalSearchTerm, setGlobalSearchTerm 
   };
 
   const handleExportExcel = () => {
-    const ws = XLSX.utils.json_to_sheet(extinguishers.map(e => ({
+    exportToCsv('Fire_Extinguishers.csv', extinguishers.map(e => ({
       "ID": e.id,
       "Location": e.location,
       "Vendor": e.vendor || 'Unknown',
@@ -174,22 +174,14 @@ const FireExtinguishers = ({ logActivity, globalSearchTerm, setGlobalSearchTerm 
       "Expiry Date": e.expiry,
       "Status": e.status
     })));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Fire Extinguishers");
-    XLSX.writeFile(wb, `Fire_Extinguishers.csv`, { bookType: "csv" });
   };
 
-  const handleImportExcel = (e) => {
-    const file = e.target.files[0];
+  const handleImportExcel = async (e: any) => {
+    const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      const wb = XLSX.read(evt.target.result, { type: 'array' });
-      const wsname = wb.SheetNames[0];
-      const ws = wb.Sheets[wsname];
-      const data = XLSX.utils.sheet_to_json(ws);
-      
+    try {
+      const data = await parseSpreadsheetFile(file);
       const imported = data.map((row, index) => {
         let parsedExpiry = row["Expiry Date"];
         if (typeof parsedExpiry === 'number') {
@@ -217,16 +209,17 @@ const FireExtinguishers = ({ logActivity, globalSearchTerm, setGlobalSearchTerm 
         };
       });
 
-      const existingIds = new Set(extinguishers.map(e => e.id));
+      const existingIds = new Set(extinguishers.map(item => item.id));
       const newItems = imported.filter(i => !existingIds.has(i.id));
       
-      Promise.all(newItems.map(item => 
+      await Promise.all(newItems.map(item => 
         setDoc(doc(db, 'fireExtinguishers', String(item.id)), item)
-      )).catch(err => console.error(err));
-      
+      ));
+    } catch (err) {
+      console.error(err);
+    } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
-    };
-    reader.readAsArrayBuffer(file);
+    }
   };
 
   return (

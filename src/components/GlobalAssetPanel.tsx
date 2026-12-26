@@ -1,9 +1,9 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { Search, Download, Upload, Edit, Trash2, UserPlus, X, Printer, Plus, ClipboardList, Camera, Paperclip } from 'lucide-react';
-import BarcodeScanner from './BarcodeScanner';
 import AssetAttachments from './AssetAttachments';
-import * as XLSX from 'xlsx';
+import { exportToCsv, parseSpreadsheetFile } from '../utils/csv';
+const BarcodeScanner = lazy(() => import('./BarcodeScanner'));
 import Barcode from 'react-barcode';
 import { db, auth } from '../firebase';
 import { collection, onSnapshot, doc, deleteDoc, updateDoc, setDoc, arrayUnion } from 'firebase/firestore';
@@ -377,50 +377,39 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
       return row;
     });
 
-    const ws = XLSX.utils.json_to_sheet(exportData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Global Assets");
-    XLSX.writeFile(wb, `Global_Asset_Registry.csv`, { bookType: "csv" });
+    exportToCsv(`Global_Asset_Registry.csv`, exportData);
   };
 
-  const handleImportExcel = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImportExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      const arrayBuffer = evt.target?.result as ArrayBuffer;
-      const wb = XLSX.read(arrayBuffer, { type: 'array' });
-      const wsname = wb.SheetNames[0];
-      const ws = wb.Sheets[wsname];
-      const data = XLSX.utils.sheet_to_json(ws) as any[];
-
+    try {
+      const data = await parseSpreadsheetFile(file);
       const importedAssets: Asset[] = data.map((row, index) => ({
-        id: row["Asset ID"] || `NEW-00${index}`,
-        type: row["Type"] || 'Custom',
-        vendor: row["Vendor"] || 'Unknown',
-        details: row["Details"] || '',
-        assignedTo: row["Assigned Employee"] || 'Unassigned',
-        status: row["Status"] || 'In Storage',
-        history: [makeHistoryEntry('Imported from Excel')],
+        id: String(row["Asset ID"] || `NEW-00${index}`),
+        type: String(row["Type"] || 'Custom'),
+        vendor: String(row["Vendor"] || 'Unknown'),
+        details: String(row["Details"] || ''),
+        assignedTo: String(row["Assigned Employee"] || 'Unassigned'),
+        status: String(row["Status"] || 'In Storage'),
+        history: [makeHistoryEntry('Imported from CSV/Excel')],
       }));
 
       const existingIds = new Set(globalAssets.map(a => a.id));
       const newAssets = importedAssets.filter(a => !existingIds.has(a.id));
 
-      Promise.all(newAssets.map(asset =>
+      await Promise.all(newAssets.map(asset =>
         setDoc(doc(db, 'assets', String(asset.id)), asset)
-      )).then(() => {
-        if (logActivity) logActivity(`imported ${newAssets.length} assets from Excel`);
-        toast.success(`Successfully imported ${newAssets.length} assets!`, { style: { background: '#1e293b', color: '#fff' } });
-      }).catch(err => {
-        console.error(err);
-        toast.error("Failed to import assets.", { style: { background: '#1e293b', color: '#fff' } });
-      });
-
+      ));
+      if (logActivity) logActivity(`imported ${newAssets.length} assets`);
+      toast.success(`Successfully imported ${newAssets.length} assets!`, { style: { background: '#1e293b', color: '#fff' } });
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to import assets.", { style: { background: '#1e293b', color: '#fff' } });
+    } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
-    };
-    reader.readAsArrayBuffer(file);
+    }
   };
 
   const handlePrintBarcode = (asset: Asset) => {
@@ -1038,22 +1027,24 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
 
       {/* Barcode Scanner Modal */}
       {scannerTarget && (
-        <BarcodeScanner
-          onScan={(decodedText: string) => {
-            const inputElement = document.getElementById(scannerTarget) as HTMLInputElement;
-            if (inputElement) {
-              let finalValue = decodedText;
-              if (decodedText.startsWith('asset:')) {
-                finalValue = decodedText.replace('asset:', '');
+        <Suspense fallback={null}>
+          <BarcodeScanner
+            onScan={(decodedText: string) => {
+              const inputElement = document.getElementById(scannerTarget) as HTMLInputElement;
+              if (inputElement) {
+                let finalValue = decodedText;
+                if (decodedText.startsWith('asset:')) {
+                  finalValue = decodedText.replace('asset:', '');
+                }
+                const nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")!.set!;
+                nativeInputValueSetter.call(inputElement, finalValue);
+                const event = new Event('input', { bubbles: true });
+                inputElement.dispatchEvent(event);
               }
-              const nativeInputValueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")!.set!;
-              nativeInputValueSetter.call(inputElement, finalValue);
-              const event = new Event('input', { bubbles: true });
-              inputElement.dispatchEvent(event);
-            }
-          }}
-          onClose={() => setScannerTarget(null)}
-        />
+            }}
+            onClose={() => setScannerTarget(null)}
+          />
+        </Suspense>
       )}
     </>
   );

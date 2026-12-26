@@ -1,17 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { Toaster, toast } from 'react-hot-toast';
 import Sidebar from './components/Sidebar';
-import EmployeeDirectory from './components/EmployeeDirectory';
-import Departments from './components/Departments';
-import EmployeeProfile from './components/EmployeeProfile';
-import FireExtinguishers from './components/FireExtinguishers';
-import UserControl from './components/UserControl';
-import BulkBarcodeGenerator from './components/BulkBarcodeGenerator';
-import GlobalAssetPanel from './components/GlobalAssetPanel';
-import Dashboard from './components/Dashboard';
 import Login from './components/Login';
 import Header from './components/Header';
+
+const EmployeeDirectory = lazy(() => import('./components/EmployeeDirectory'));
+const Departments = lazy(() => import('./components/Departments'));
+const EmployeeProfile = lazy(() => import('./components/EmployeeProfile'));
+const FireExtinguishers = lazy(() => import('./components/FireExtinguishers'));
+const UserControl = lazy(() => import('./components/UserControl'));
+const BulkBarcodeGenerator = lazy(() => import('./components/BulkBarcodeGenerator'));
+const GlobalAssetPanel = lazy(() => import('./components/GlobalAssetPanel'));
+const Dashboard = lazy(() => import('./components/Dashboard'));
 import { auth, db } from './firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore';
@@ -243,37 +244,39 @@ function App() {
         )}
 
         <ErrorBoundary FallbackComponent={FallbackRender} onReset={() => {}}>
-          <div key={activeTab} className="view-transition" style={{ width: '100%', height: '100%' }}>
-            {activeTab === 'dashboard' && (
-              <Dashboard setActiveTab={setActiveTab} recentActivities={recentActivities} employees={employees} globalAssets={globalAssets} setGlobalSearchTerm={setGlobalSearchTerm} />
-            )}
-            {activeTab === 'employees' && (
-              <EmployeeDirectory 
-                employees={employees}
-                isLoading={isEmployeesLoading}
-                onSelectEmployee={handleNavigateToProfile} 
-                onAddEmployee={addEmployee}
-                onDeleteEmployee={deleteEmployee}
-                globalAction={globalAction}
-                setGlobalAction={setGlobalAction}
-                globalSearchTerm={globalSearchTerm}
-                setGlobalSearchTerm={setGlobalSearchTerm}
-              />
-            )}
-            {activeTab === 'employee-profile' && (
-              <EmployeeProfile 
-                employee={selectedEmployee} 
-                onBack={handleBackToDirectory} 
-                onUpdateEmployee={updateEmployee}
-                logActivity={logActivity}
-              />
-            )}
-            {activeTab === 'all-assets' && <GlobalAssetPanel logActivity={logActivity} globalAction={globalAction} setGlobalAction={setGlobalAction} globalSearchTerm={globalSearchTerm} setGlobalSearchTerm={setGlobalSearchTerm} />}
-            {activeTab === 'departments' && <Departments employees={employees} globalAssets={globalAssets} logActivity={logActivity} />}
-            {activeTab === 'fire' && <FireExtinguishers logActivity={logActivity} globalSearchTerm={globalSearchTerm} setGlobalSearchTerm={setGlobalSearchTerm} />}
-            {activeTab === 'users' && <UserControl />}
-            {activeTab === 'barcode' && <BulkBarcodeGenerator />}
-          </div>
+          <Suspense fallback={<div style={{ padding: '48px', textAlign: 'center', color: 'var(--text-main)' }}>Loading view...</div>}>
+            <div key={activeTab} className="view-transition" style={{ width: '100%', height: '100%' }}>
+              {activeTab === 'dashboard' && (
+                <Dashboard setActiveTab={setActiveTab} recentActivities={recentActivities} employees={employees} globalAssets={globalAssets} setGlobalSearchTerm={setGlobalSearchTerm} />
+              )}
+              {activeTab === 'employees' && (
+                <EmployeeDirectory 
+                  employees={employees}
+                  isLoading={isEmployeesLoading}
+                  onSelectEmployee={handleNavigateToProfile} 
+                  onAddEmployee={addEmployee}
+                  onDeleteEmployee={deleteEmployee}
+                  globalAction={globalAction}
+                  setGlobalAction={setGlobalAction}
+                  globalSearchTerm={globalSearchTerm}
+                  setGlobalSearchTerm={setGlobalSearchTerm}
+                />
+              )}
+              {activeTab === 'employee-profile' && (
+                <EmployeeProfile 
+                  employee={selectedEmployee} 
+                  onBack={handleBackToDirectory} 
+                  onUpdateEmployee={updateEmployee}
+                  logActivity={logActivity}
+                />
+              )}
+              {activeTab === 'all-assets' && <GlobalAssetPanel logActivity={logActivity} globalAction={globalAction} setGlobalAction={setGlobalAction} globalSearchTerm={globalSearchTerm} setGlobalSearchTerm={setGlobalSearchTerm} />}
+              {activeTab === 'departments' && <Departments employees={employees} globalAssets={globalAssets} logActivity={logActivity} />}
+              {activeTab === 'fire' && <FireExtinguishers logActivity={logActivity} globalSearchTerm={globalSearchTerm} setGlobalSearchTerm={setGlobalSearchTerm} />}
+              {activeTab === 'users' && <UserControl />}
+              {activeTab === 'barcode' && <BulkBarcodeGenerator />}
+            </div>
+          </Suspense>
         </ErrorBoundary>
         </main>
       </div>

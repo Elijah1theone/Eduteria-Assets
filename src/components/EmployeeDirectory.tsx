@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus, UserCircle, Search, X, Trash2, Upload, Download, Users, ChevronDown, Building2 } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import { exportToCsv, parseSpreadsheetFile } from '../utils/csv';
 import { subscribeDepartments, saveDepartment, removeDepartment, mergeDepartmentNames, type Department } from '../utils/departments';
 
 interface EmployeeDirectoryProps {
@@ -76,25 +76,16 @@ const EmployeeDirectory = ({ employees = [], isLoading = false, onSelectEmployee
       Floor: emp.floor,
       Center: emp.center
     }));
-    const ws = XLSX.utils.json_to_sheet(exportData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Employees");
-    XLSX.writeFile(wb, "Employees.csv", { bookType: "csv" });
+    exportToCsv("Employees.csv", exportData);
   };
 
-  const handleImport = (e) => {
-    const file = e.target.files[0];
+  const handleImport = async (e: any) => {
+    const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const data = new Uint8Array(event.target.result);
-      const workbook = XLSX.read(data, { type: 'array' });
-      const sheetName = workbook.SheetNames[0];
-      const worksheet = workbook.Sheets[sheetName];
-      const json = XLSX.utils.sheet_to_json(worksheet);
-
-      json.forEach((row, index) => {
+    try {
+      const json = await parseSpreadsheetFile(file);
+      json.forEach((row) => {
         const name = row['Name'] || row['name'] || '';
         const mobile = row['Phone Number'] || row['phone'] || row['mobile'] || row['Mobile'] || '';
         
@@ -114,13 +105,13 @@ const EmployeeDirectory = ({ employees = [], isLoading = false, onSelectEmployee
           floor: row['Floor'] || row['floor'] || '',
           center: row['Center'] || row['center'] || ''
         };
-        onAddEmployee(newEmp);
+        if (onAddEmployee) onAddEmployee(newEmp);
       });
+    } finally {
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
-    };
-    reader.readAsArrayBuffer(file);
+    }
   };
 
   // Form State
