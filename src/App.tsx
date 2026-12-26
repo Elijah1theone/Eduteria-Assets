@@ -1,18 +1,39 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, useEffect, lazy, Suspense, type ComponentType } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { Toaster, toast } from 'react-hot-toast';
 import Sidebar from './components/Sidebar';
 import Login from './components/Login';
 import Header from './components/Header';
 
-const EmployeeDirectory = lazy(() => import('./components/EmployeeDirectory'));
-const Departments = lazy(() => import('./components/Departments'));
-const EmployeeProfile = lazy(() => import('./components/EmployeeProfile'));
-const FireExtinguishers = lazy(() => import('./components/FireExtinguishers'));
-const UserControl = lazy(() => import('./components/UserControl'));
-const BulkBarcodeGenerator = lazy(() => import('./components/BulkBarcodeGenerator'));
-const GlobalAssetPanel = lazy(() => import('./components/GlobalAssetPanel'));
-const Dashboard = lazy(() => import('./components/Dashboard'));
+/**
+ * Wraps React.lazy so stale hashed chunk errors after a new deploy
+ * automatically trigger a one-time page reload to fetch the latest index.html.
+ */
+function lazyWithRetry<T extends ComponentType<any>>(factory: () => Promise<{ default: T }>) {
+  return lazy(async () => {
+    try {
+      const mod = await factory();
+      sessionStorage.removeItem('chunk_reload_attempted');
+      return mod;
+    } catch (err) {
+      const alreadyReloaded = sessionStorage.getItem('chunk_reload_attempted');
+      if (!alreadyReloaded) {
+        sessionStorage.setItem('chunk_reload_attempted', '1');
+        window.location.reload();
+      }
+      throw err;
+    }
+  });
+}
+
+const EmployeeDirectory = lazyWithRetry(() => import('./components/EmployeeDirectory'));
+const Departments = lazyWithRetry(() => import('./components/Departments'));
+const EmployeeProfile = lazyWithRetry(() => import('./components/EmployeeProfile'));
+const FireExtinguishers = lazyWithRetry(() => import('./components/FireExtinguishers'));
+const UserControl = lazyWithRetry(() => import('./components/UserControl'));
+const BulkBarcodeGenerator = lazyWithRetry(() => import('./components/BulkBarcodeGenerator'));
+const GlobalAssetPanel = lazyWithRetry(() => import('./components/GlobalAssetPanel'));
+const Dashboard = lazyWithRetry(() => import('./components/Dashboard'));
 import { auth, db } from './firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore';
@@ -21,14 +42,19 @@ import { useSessionGuard } from './hooks/useSessionGuard';
 import { Employee, ActivityLogEntry } from './types';
 
 function FallbackRender({ error, resetErrorBoundary }: { error: Error; resetErrorBoundary: () => void }) {
+  const isChunkError = /dynamically imported module|loading chunk/i.test(error.message);
   return (
     <div style={{ padding: '40px', color: '#ef4444' }}>
       <h2 style={{ marginBottom: '16px' }}>Something went wrong.</h2>
       <pre style={{ background: 'rgba(239,68,68,0.1)', padding: '16px', borderRadius: '8px', overflowX: 'auto' }}>
         {error.message}
       </pre>
-      <button className="btn btn-primary" style={{ marginTop: '16px' }} onClick={resetErrorBoundary}>
-        Try again
+      <button
+        className="btn btn-primary"
+        style={{ marginTop: '16px' }}
+        onClick={() => (isChunkError ? window.location.reload() : resetErrorBoundary())}
+      >
+        {isChunkError ? 'Reload App' : 'Try again'}
       </button>
     </div>
   );
