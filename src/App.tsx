@@ -76,6 +76,11 @@ function App() {
   const [globalAction, setGlobalAction] = useState<string | null>(null);
   const [globalSearchTerm, setGlobalSearchTerm] = useState('');
 
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    setGlobalSearchTerm('');
+  };
+
   // Lifted state for employees so it can be modified
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [globalAssets, setGlobalAssets] = useState<any[]>([]);
@@ -199,7 +204,7 @@ function App() {
   return (
     <div className="app-container">
       <Toaster position="bottom-right" reverseOrder={false} />
-      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+      <Sidebar activeTab={activeTab} setActiveTab={handleTabChange} />
       
       <div className="main-wrapper">
         <Header 
