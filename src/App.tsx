@@ -75,15 +75,22 @@ function App() {
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [globalAction, setGlobalAction] = useState<string | null>(null);
   const [globalSearchTerm, setGlobalSearchTerm] = useState('');
+  const [focusedAssetId, setFocusedAssetId] = useState<string | null>(null);
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
     setGlobalSearchTerm('');
   };
 
+  const handleOpenAssetById = (assetId: string) => {
+    setFocusedAssetId(assetId);
+    setActiveTab('all-assets');
+  };
+
   // Lifted state for employees so it can be modified
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [globalAssets, setGlobalAssets] = useState<any[]>([]);
+  const [fireExtinguishers, setFireExtinguishers] = useState<any[]>([]);
   const [isEmployeesLoading, setIsEmployeesLoading] = useState(true);
   
   // Activity Log State
@@ -109,9 +116,18 @@ function App() {
         setGlobalAssets(assetsData);
       });
 
+      const unsubscribeFire = onSnapshot(collection(db, 'fireExtinguishers'), (snapshot) => {
+        const fireData: any[] = [];
+        snapshot.forEach(doc => {
+          fireData.push({ id: doc.id, ...doc.data() });
+        });
+        setFireExtinguishers(fireData);
+      });
+
       return () => {
         unsubscribeEmp();
         unsubscribeAssets();
+        unsubscribeFire();
       };
     }
   }, [isAuthenticated]);
@@ -212,12 +228,16 @@ function App() {
           toggleDarkMode={toggleDarkMode}
           theme={theme}
           setTheme={setTheme}
-          globalAssets={globalAssets} 
+          globalAssets={globalAssets}
+          employees={employees}
+          fireExtinguishers={fireExtinguishers}
           setActiveTab={setActiveTab} 
           setGlobalAction={setGlobalAction} 
           globalSearchTerm={globalSearchTerm}
           setGlobalSearchTerm={setGlobalSearchTerm}
           activeTab={activeTab}
+          onSelectEmployee={handleNavigateToProfile}
+          onOpenAssetById={handleOpenAssetById}
         />
         
         <main className="main-content">
@@ -252,7 +272,7 @@ function App() {
           <Suspense fallback={<div style={{ padding: '48px', textAlign: 'center', color: 'var(--text-main)' }}>Loading view...</div>}>
             <div key={activeTab} className="view-transition" style={{ width: '100%', height: '100%' }}>
               {activeTab === 'dashboard' && (
-                <Dashboard setActiveTab={setActiveTab} recentActivities={recentActivities} employees={employees} globalAssets={globalAssets} setGlobalSearchTerm={setGlobalSearchTerm} />
+                <Dashboard setActiveTab={setActiveTab} recentActivities={recentActivities} employees={employees} globalAssets={globalAssets} fireExtinguishers={fireExtinguishers} setGlobalSearchTerm={setGlobalSearchTerm} />
               )}
               {activeTab === 'employees' && (
                 <EmployeeDirectory 
@@ -275,7 +295,17 @@ function App() {
                   logActivity={logActivity}
                 />
               )}
-              {activeTab === 'all-assets' && <GlobalAssetPanel logActivity={logActivity} globalAction={globalAction} setGlobalAction={setGlobalAction} globalSearchTerm={globalSearchTerm} setGlobalSearchTerm={setGlobalSearchTerm} />}
+              {activeTab === 'all-assets' && (
+                <GlobalAssetPanel
+                  logActivity={logActivity}
+                  globalAction={globalAction}
+                  setGlobalAction={setGlobalAction}
+                  globalSearchTerm={globalSearchTerm}
+                  setGlobalSearchTerm={setGlobalSearchTerm}
+                  focusedAssetId={focusedAssetId}
+                  clearFocusedAssetId={() => setFocusedAssetId(null)}
+                />
+              )}
               {activeTab === 'departments' && <Departments employees={employees} globalAssets={globalAssets} logActivity={logActivity} />}
               {activeTab === 'fire' && <FireExtinguishers logActivity={logActivity} globalSearchTerm={globalSearchTerm} setGlobalSearchTerm={setGlobalSearchTerm} />}
               {activeTab === 'users' && <UserControl />}

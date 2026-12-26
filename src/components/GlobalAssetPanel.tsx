@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, Download, Upload, Edit, Trash2, UserPlus, X, Printer, Plus, ClipboardList, Camera, Paperclip } from 'lucide-react';
+import { Search, Download, Upload, Edit, Trash2, UserPlus, X, Printer, Plus, ClipboardList, Camera, Paperclip, Eye } from 'lucide-react';
 import AssetAttachments from './AssetAttachments';
+import AssetDetailDrawer from './AssetDetailDrawer';
 import { exportToCsv, parseSpreadsheetFile } from '../utils/csv';
 const BarcodeScanner = lazy(() => import('./BarcodeScanner'));
 import Barcode from 'react-barcode';
@@ -17,9 +18,13 @@ interface GlobalAssetPanelProps {
   setGlobalAction?: (action: string | null) => void;
   globalSearchTerm?: string;
   setGlobalSearchTerm?: (term: string) => void;
+  focusedAssetId?: string | null;
+  clearFocusedAssetId?: () => void;
 }
 
-const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSearchTerm, setGlobalSearchTerm }: GlobalAssetPanelProps) => {
+const MAIN_WAREHOUSE = 'Main Warehouse (Rajeev Nagar)';
+
+const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSearchTerm, setGlobalSearchTerm, focusedAssetId, clearFocusedAssetId }: GlobalAssetPanelProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [localSearchTerm, setLocalSearchTerm] = useState('');
   const searchTerm = globalSearchTerm !== undefined ? globalSearchTerm : localSearchTerm;
@@ -39,6 +44,10 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
   const [newLogEntry, setNewLogEntry] = useState('');
   const [scannerTarget, setScannerTarget] = useState<string | null>(null);
   const [sortOption, setSortOption] = useState('default');
+  const [drawerAssetId, setDrawerAssetId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isBulkAssignOpen, setIsBulkAssignOpen] = useState(false);
+  const [bulkAssignee, setBulkAssignee] = useState('Unassigned');
 
   const assetTypes = [
     { id: 'Desktop', label: 'Desktop' },
@@ -91,6 +100,19 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
       if (setGlobalAction) setGlobalAction(null);
     }
   }, [globalAction, setGlobalAction]);
+
+  useEffect(() => {
+    if (focusedAssetId) {
+      const match = globalAssets.find(a => String(a.id).toLowerCase() === focusedAssetId.toLowerCase());
+      if (match) {
+        setDrawerAssetId(match.id);
+        if (clearFocusedAssetId) clearFocusedAssetId();
+      } else if (globalAssets.length > 0) {
+        toast.error(`Asset "${focusedAssetId}" not found.`);
+        if (clearFocusedAssetId) clearFocusedAssetId();
+      }
+    }
+  }, [focusedAssetId, globalAssets, clearFocusedAssetId]);
 
   const calculateSpecScore = (details: string = '') => {
     let score = 0;
@@ -273,21 +295,82 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
   const handleSaveAssign = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!assigningAsset) return;
-    const newStatus = assigningAsset.assignedTo === 'Unassigned' ? 'In Storage' : 'Active';
-    const action = assigningAsset.assignedTo === 'Unassigned' ? 'Returned to storage' : `Assigned to ${assigningAsset.assignedTo}`;
+    const isStorage = assigningAsset.assignedTo === 'Unassigned';
+    const newStatus = isStorage ? 'In Storage' : 'Active';
+    const action = isStorage ? `Returned to ${MAIN_WAREHOUSE}` : `Assigned to ${assigningAsset.assignedTo}`;
     const historyEntry = makeHistoryEntry(action);
     try {
       await updateDoc(doc(db, 'assets', String(assigningAsset.id)), {
         assignedTo: assigningAsset.assignedTo,
         status: newStatus,
+        warehouse: isStorage ? MAIN_WAREHOUSE : '',
         history: arrayUnion(historyEntry),
       });
-      if (logActivity) await logActivity(`transferred asset ${assigningAsset.id} to ${assigningAsset.assignedTo}`);
-      toast.success(`Asset ${assigningAsset.id} assigned to ${assigningAsset.assignedTo}!`);
+      if (logActivity) await logActivity(`transferred asset ${assigningAsset.id} to ${isStorage ? MAIN_WAREHOUSE : assigningAsset.assignedTo}`);
+      toast.success(`Asset ${assigningAsset.id} assigned to ${isStorage ? MAIN_WAREHOUSE : assigningAsset.assignedTo}!`);
       setAssigningAsset(null);
     } catch (err) {
       console.error(err);
       toast.error('Failed to transfer asset.');
+    }
+  };
+
+  const toggleSelectId = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filteredAssets.length && filteredAssets.length > 0) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredAssets.map(a => a.id)));
+    }
+  };
+
+  const handleBulkAssignSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    const isStorage = bulkAssignee === 'Unassigned';
+    const newStatus = isStorage ? 'In Storage' : 'Active';
+    const label = isStorage ? MAIN_WAREHOUSE : bulkAssignee;
+    const historyEntry = makeHistoryEntry(isStorage ? `Returned to ${MAIN_WAREHOUSE}` : `Bulk assigned to ${bulkAssignee}`);
+    try {
+      await Promise.all(ids.map(id =>
+        updateDoc(doc(db, 'assets', String(id)), {
+          assignedTo: bulkAssignee,
+          status: newStatus,
+          warehouse: isStorage ? MAIN_WAREHOUSE : '',
+          history: arrayUnion(historyEntry),
+        })
+      ));
+      if (logActivity) await logActivity(`bulk assigned ${ids.length} assets to ${label}`);
+      toast.success(`Assigned ${ids.length} assets to ${label}!`);
+      setIsBulkAssignOpen(false);
+      setSelectedIds(new Set());
+    } catch (err) {
+      console.error(err);
+      toast.error('Bulk assign failed.');
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    if (!window.confirm(`Delete ${ids.length} selected assets? This cannot be undone.`)) return;
+    try {
+      await Promise.all(ids.map(id => deleteDoc(doc(db, 'assets', String(id)))));
+      if (logActivity) await logActivity(`bulk deleted ${ids.length} assets`);
+      toast.success(`Deleted ${ids.length} assets.`);
+      setSelectedIds(new Set());
+    } catch (err) {
+      console.error(err);
+      toast.error('Bulk delete failed.');
     }
   };
 
@@ -512,7 +595,7 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
           >
             <option value="All">All Statuses</option>
             <option value="Active">Active</option>
-            <option value="In Storage">In Storage</option>
+            <option value="In Storage">In Storage ({MAIN_WAREHOUSE})</option>
           </select>
           
           <select
@@ -528,15 +611,42 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
           </select>
         </div>
 
+        {/* Bulk Action Bar */}
+        {selectedIds.size > 0 && (
+          <div className="glass-panel" style={{ padding: '12px 16px', marginBottom: '16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', border: '1px solid var(--primary)' }}>
+            <span style={{ fontWeight: 600, color: 'var(--text-heading)' }}>
+              {selectedIds.size} asset{selectedIds.size > 1 ? 's' : ''} selected
+            </span>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button className="btn btn-primary" style={{ padding: '6px 12px', fontSize: '0.8125rem' }} onClick={() => setIsBulkAssignOpen(true)}>
+                <UserPlus size={14} /> Bulk Assign / Move
+              </button>
+              <button className="btn btn-secondary" style={{ padding: '6px 12px', fontSize: '0.8125rem', color: 'var(--accent-red)' }} onClick={handleBulkDelete}>
+                <Trash2 size={14} /> Bulk Delete
+              </button>
+              <button className="btn btn-secondary" style={{ padding: '6px 12px', fontSize: '0.8125rem' }} onClick={() => setSelectedIds(new Set())}>
+                Clear
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="data-table-wrapper glass-panel">
           <table className="data-table">
             <thead>
               <tr>
+                <th style={{ width: '36px' }}>
+                  <input
+                    type="checkbox"
+                    checked={filteredAssets.length > 0 && selectedIds.size === filteredAssets.length}
+                    onChange={toggleSelectAll}
+                  />
+                </th>
                 <th>Asset ID</th>
                 <th>Type</th>
                 <th>Vendor</th>
                 <th>Details</th>
-                <th>Assigned To</th>
+                <th>Assigned To / Warehouse</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
@@ -544,11 +654,27 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
             <tbody>
               {filteredAssets.map(asset => (
                 <tr key={asset.id}>
-                  <td style={{ fontWeight: '600', color: 'var(--accent-blue)' }}>{asset.id}</td>
+                  <td>
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(asset.id)}
+                      onChange={() => toggleSelectId(asset.id)}
+                    />
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={() => setDrawerAssetId(asset.id)}
+                      style={{ background: 'transparent', border: 'none', padding: 0, fontWeight: '600', color: 'var(--accent-blue)', cursor: 'pointer', textDecoration: 'underline' }}
+                      title="Open Asset Details"
+                    >
+                      {asset.id}
+                    </button>
+                  </td>
                   <td>{asset.type}</td>
                   <td>{asset.vendor || 'Unknown'}</td>
                   <td>{asset.details}</td>
-                  <td>{asset.assignedTo === 'Unassigned' ? <span style={{ color: 'var(--text-muted)' }}>Unassigned</span> : asset.assignedTo}</td>
+                  <td>{asset.assignedTo === 'Unassigned' ? <span style={{ color: 'var(--text-muted)' }}>📦 {MAIN_WAREHOUSE}</span> : asset.assignedTo}</td>
                   <td>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
                       <span className={`badge ${asset.status === 'Active' ? 'badge-green' : 'badge-red'}`}>
@@ -563,6 +689,9 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
                   </td>
                   <td>
                     <div style={{ display: 'flex', gap: '8px' }}>
+                      <button className="btn btn-secondary" style={{ padding: '6px' }} onClick={() => setDrawerAssetId(asset.id)} title="View Details">
+                        <Eye size={14} />
+                      </button>
                       <button className="btn btn-secondary" style={{ padding: '6px' }} onClick={() => handlePrintBarcode(asset)} title="Print Barcode">
                         <Printer size={14} />
                       </button>
@@ -587,7 +716,7 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
               ))}
               {filteredAssets.length === 0 && (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
+                  <td colSpan={8} style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
                     No assets match your search.
                   </td>
                 </tr>
@@ -851,7 +980,7 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
                     value={assigningAsset.assignedTo}
                     onChange={(e) => setAssigningAsset({ ...assigningAsset, assignedTo: e.target.value })}
                   >
-                    <option value="Unassigned">-- Mark as Unassigned / Storage --</option>
+                    <option value="Unassigned">-- {MAIN_WAREHOUSE} (In Storage) --</option>
                     <optgroup label="Whole Department">
                       {mergeDepartmentNames(savedDepartments, employees).map(dept => (
                         <option key={`dept-${dept}`} value={`Department: ${dept}`}>
@@ -1046,6 +1175,55 @@ const GlobalAssetPanel = ({ logActivity, globalAction, setGlobalAction, globalSe
           />
         </Suspense>
       )}
+
+      {/* Bulk Assign Modal */}
+      {isBulkAssignOpen && createPortal(
+        <div className="modal-overlay">
+          <div className="modal-content" style={{ maxWidth: '460px' }}>
+            <div className="modal-header">
+              <h3 style={{ margin: 0 }}>Bulk Assign ({selectedIds.size} Assets)</h3>
+              <button className="btn btn-secondary" style={{ padding: '4px' }} onClick={() => setIsBulkAssignOpen(false)}><X size={16} /></button>
+            </div>
+            <form onSubmit={handleBulkAssignSubmit}>
+              <div className="modal-body">
+                <div className="form-group">
+                  <label>Assign Selected Assets To</label>
+                  <select className="form-control" value={bulkAssignee} onChange={(e) => setBulkAssignee(e.target.value)}>
+                    <option value="Unassigned">-- {MAIN_WAREHOUSE} (In Storage) --</option>
+                    <optgroup label="Whole Department">
+                      {mergeDepartmentNames(savedDepartments, employees).map(dept => (
+                        <option key={`bulk-dept-${dept}`} value={`Department: ${dept}`}>
+                          🏢 {dept} (Whole Department)
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Employees">
+                      {employees.map(emp => (
+                        <option key={emp.id} value={emp.name}>{emp.name}</option>
+                      ))}
+                    </optgroup>
+                  </select>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn btn-secondary" onClick={() => setIsBulkAssignOpen(false)}>Cancel</button>
+                <button type="submit" className="btn btn-primary">Apply to {selectedIds.size} Assets</button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Slide-Over Asset Detail Drawer */}
+      <AssetDetailDrawer
+        asset={drawerAssetId ? globalAssets.find(a => a.id === drawerAssetId) || null : null}
+        onClose={() => setDrawerAssetId(null)}
+        employees={employees}
+        departments={mergeDepartmentNames(savedDepartments, employees)}
+        onPrintBarcode={handlePrintBarcode}
+        logActivity={logActivity}
+      />
     </>
   );
 };

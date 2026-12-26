@@ -25,6 +25,7 @@ export interface Asset {
   details: string;
   assignedTo: string;
   status: 'Active' | 'In Storage' | string;
+  warehouse?: string;
   // Financial & Pro Features
   purchaseDate?: string;
   purchasePrice?: number;
