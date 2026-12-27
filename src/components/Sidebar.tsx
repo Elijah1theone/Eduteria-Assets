@@ -1,7 +1,7 @@
 import { Users, Flame, Monitor, Barcode, Settings, LogOut, Home, Building2 } from 'lucide-react';
 import { auth, db } from '../firebase';
 import { signOut } from 'firebase/auth';
-import { doc, deleteDoc } from 'firebase/firestore';
+import { doc, deleteDoc } from '../lib/mongoClient';
 
 const Sidebar = ({ activeTab, setActiveTab }) => {
   const handleSignOut = async () => {

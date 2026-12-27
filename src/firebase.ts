@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
 import { getAuth, setPersistence, browserSessionPersistence } from 'firebase/auth';
 import { getStorage } from 'firebase/storage';
+import { mongoDb } from './lib/mongoClient';
 
 export const firebaseConfig = {
   projectId: "asset-manager-b3d26",
@@ -14,7 +14,7 @@ export const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app);
+export const db = mongoDb;
 export const auth = getAuth(app);
 export const storage = getStorage(app);
 

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Building2, Plus, Trash2, Monitor, Users, X, UserPlus } from 'lucide-react';
-import { doc, updateDoc, arrayUnion } from 'firebase/firestore';
+import { doc, updateDoc, arrayUnion } from '../lib/mongoClient';
 import toast from 'react-hot-toast';
 import { db, auth } from '../firebase';
 import {

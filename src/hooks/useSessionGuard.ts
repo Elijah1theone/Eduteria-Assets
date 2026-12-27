@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { signOut } from 'firebase/auth';
-import { doc, setDoc, onSnapshot, serverTimestamp, type Unsubscribe } from 'firebase/firestore';
+import { doc, setDoc, onSnapshot, serverTimestamp, type Unsubscribe } from '../lib/mongoClient';
 import { auth, db } from '../firebase';
 
 /**

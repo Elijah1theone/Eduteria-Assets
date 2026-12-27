@@ -216,7 +216,14 @@ const Dashboard = ({
                   </p>
                 </div>
                 <div style={{ color: 'var(--text-main)', fontSize: '0.75rem' }}>
-                  {activity.timestamp ? formatDistanceToNow(activity.timestamp.toDate(), { addSuffix: true }) : 'just now'}
+                  {activity.timestamp
+                    ? formatDistanceToNow(
+                        typeof activity.timestamp?.toDate === 'function'
+                          ? activity.timestamp.toDate()
+                          : new Date(activity.timestamp),
+                        { addSuffix: true }
+                      )
+                    : 'just now'}
                 </div>
               </div>
             ))

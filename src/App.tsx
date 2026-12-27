@@ -36,7 +36,7 @@ const GlobalAssetPanel = lazyWithRetry(() => import('./components/GlobalAssetPan
 const Dashboard = lazyWithRetry(() => import('./components/Dashboard'));
 import { auth, db } from './firebase';
 import { onAuthStateChanged } from 'firebase/auth';
-import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore';
+import { collection, onSnapshot, doc, setDoc, deleteDoc, updateDoc, addDoc, serverTimestamp, query, orderBy, limit } from './lib/mongoClient';
 import { useSessionTimeout } from './hooks/useSessionTimeout';
 import { useSessionGuard } from './hooks/useSessionGuard';
 import { Employee, ActivityLogEntry } from './types';

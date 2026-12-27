@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { Upload, X, FileImage, FileText, Download, Trash2, Loader } from 'lucide-react';
 import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
-import { doc, updateDoc, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { doc, updateDoc, arrayUnion, arrayRemove } from '../lib/mongoClient';
 import { storage, auth, db } from '../firebase';
 import type { AssetAttachment } from '../types';
 

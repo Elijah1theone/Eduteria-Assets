@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Printer, UserPlus, ClipboardList, Paperclip, History, Info } from 'lucide-react';
 import Barcode from 'react-barcode';
-import { doc, updateDoc, arrayUnion } from 'firebase/firestore';
+import { doc, updateDoc, arrayUnion } from '../lib/mongoClient';
 import toast from 'react-hot-toast';
 import { db, auth } from '../firebase';
 import AssetAttachments from './AssetAttachments';

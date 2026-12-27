@@ -7,7 +7,7 @@ import { exportToCsv, parseSpreadsheetFile } from '../utils/csv';
 const BarcodeScanner = lazy(() => import('./BarcodeScanner'));
 import Barcode from 'react-barcode';
 import { db, auth } from '../firebase';
-import { collection, onSnapshot, doc, deleteDoc, updateDoc, setDoc, arrayUnion } from 'firebase/firestore';
+import { collection, onSnapshot, doc, deleteDoc, updateDoc, setDoc, arrayUnion } from '../lib/mongoClient';
 import { subscribeDepartments, saveDepartment, mergeDepartmentNames, type Department } from '../utils/departments';
 import toast from 'react-hot-toast';
 import type { Asset, MaintenanceLog, AssetHistoryEntry } from '../types';

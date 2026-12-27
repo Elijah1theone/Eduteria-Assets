@@ -4,7 +4,7 @@ import { auth as primaryAuth, db } from '../firebase';
 import { firebaseConfig } from '../firebase';
 import { updatePassword, createUserWithEmailAndPassword, getAuth } from 'firebase/auth';
 import { initializeApp } from 'firebase/app';
-import { collection, onSnapshot, doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, onSnapshot, doc, setDoc, deleteDoc, serverTimestamp } from '../lib/mongoClient';
 import toast from 'react-hot-toast';
 
 // Initialize a secondary Firebase App specifically for creating users without logging out the admin

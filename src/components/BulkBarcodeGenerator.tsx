@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import Barcode from 'react-barcode';
 import { Printer } from 'lucide-react';
 import { db } from '../firebase';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, onSnapshot } from '../lib/mongoClient';
 
 const BulkBarcodeGenerator = () => {
   const [allAssets, setAllAssets] = useState([]);

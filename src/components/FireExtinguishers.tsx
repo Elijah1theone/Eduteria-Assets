@@ -5,7 +5,7 @@ import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { exportToCsv, parseSpreadsheetFile } from '../utils/csv';
 import { db } from '../firebase';
-import { collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc } from '../lib/mongoClient';
 
 // Helper function to format date from YYYY-MM-DD to DD/MM/YYYY
 const formatDate = (dateString: string | undefined) => {
