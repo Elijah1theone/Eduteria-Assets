@@ -5,7 +5,7 @@
   --bg-body: #09090b; /* Very dark background */
   --bg-panel: rgba(24, 24, 27, 0.6); /* Translucent Glass */
   --bg-header: rgba(9, 9, 11, 0.8);
-  --bg-sidebar: rgba(18, 18, 20, 0.95);
+  --bg-sidebar: rgba(18, 18, 20, 0.98);
   
   --text-main: #a1a1aa; /* Muted sharp text */
   --text-heading: #f4f4f5; /* Crisp white */
@@ -63,7 +63,7 @@ body[data-theme="ocean-blue"] {
   --bg-body: #060d1a;
   --bg-panel: rgba(15, 23, 42, 0.72);
   --bg-header: rgba(6, 13, 26, 0.85);
-  --bg-sidebar: rgba(10, 19, 36, 0.96);
+  --bg-sidebar: rgba(10, 19, 36, 0.98);
   --text-main: #94a3b8;
   --text-heading: #f1f5f9;
   --text-sidebar: #94a3b8;
@@ -83,7 +83,7 @@ body[data-theme="emerald-slate"] {
   --bg-body: #07110e;
   --bg-panel: rgba(16, 28, 24, 0.72);
   --bg-header: rgba(7, 17, 14, 0.85);
-  --bg-sidebar: rgba(10, 21, 18, 0.96);
+  --bg-sidebar: rgba(10, 21, 18, 0.98);
   --text-main: #9ca3af;
   --text-heading: #ecfdf5;
   --text-sidebar: #9ca3af;

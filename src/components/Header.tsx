@@ -148,11 +148,10 @@ const Header: React.FC<HeaderProps> = ({
               minWidth: '340px',
               maxHeight: '420px',
               overflowY: 'auto',
-              background: 'var(--bg-panel)',
+              background: 'var(--bg-sidebar)',
               border: '1px solid var(--border-color)',
               borderRadius: '10px',
               boxShadow: 'var(--shadow-default)',
-              backdropFilter: 'blur(16px)',
               zIndex: 1100,
             }}>
               {!hasAnyResults ? (
@@ -289,7 +288,7 @@ const Header: React.FC<HeaderProps> = ({
                 top: 'calc(100% + 12px)',
                 right: 0,
                 width: '200px',
-                background: 'var(--bg-panel)',
+                background: 'var(--bg-sidebar)',
                 border: '1px solid var(--border-color)',
                 borderRadius: '8px',
                 boxShadow: 'var(--shadow-default)',
@@ -339,13 +338,12 @@ const Header: React.FC<HeaderProps> = ({
                 top: 'calc(100% + 12px)',
                 right: 0,
                 width: '210px',
-                background: 'var(--bg-panel)',
+                background: 'var(--bg-sidebar)',
                 border: '1px solid var(--border-color)',
                 borderRadius: '10px',
                 boxShadow: 'var(--shadow-default)',
                 zIndex: 1000,
                 overflow: 'hidden',
-                backdropFilter: 'blur(16px)',
               }}>
                 <div style={{ padding: '10px 14px', borderBottom: '1px solid var(--border-color)', fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-main)', textTransform: 'uppercase' }}>
                   UI Theme
@@ -400,7 +398,7 @@ const Header: React.FC<HeaderProps> = ({
                 top: 'calc(100% + 12px)',
                 right: 0,
                 width: '320px',
-                background: 'var(--bg-panel)',
+                background: 'var(--bg-sidebar)',
                 border: '1px solid var(--border-color)',
                 borderRadius: '8px',
                 boxShadow: 'var(--shadow-default)',
